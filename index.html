@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L-Systems | Fractal Growth</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 340px;
+            background: #111118;
+            padding: 24px;
+            border-right: 1px solid #2a2a35;
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #4ade80, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 24px;
+        }
+
+        .section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .presets {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .preset-btn {
+            background: #1a1a24;
+            border: 1px solid #2a2a35;
+            color: #aaa;
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-family: inherit;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .preset-btn:hover {
+            background: #252530;
+            border-color: #4ade80;
+            color: #fff;
+        }
+
+        .preset-btn.active {
+            background: #1a2a20;
+            border-color: #4ade80;
+            color: #4ade80;
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 6px;
+        }
+
+        input, textarea {
+            width: 100%;
+            background: #1a1a24;
+            border: 1px solid #2a2a35;
+            color: #e0e0e0;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #4ade80;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            line-height: 1.6;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .row > div {
+            flex: 1;
+        }
+
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #4ade80, #22d3ee);
+            border: none;
+            color: #0a0a0f;
+            padding: 12px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(74, 222, 128, 0.3);
+        }
+
+        .btn-secondary {
+            background: #1a1a24;
+            color: #aaa;
+            border: 1px solid #2a2a35;
+            font-weight: 400;
+        }
+
+        .btn-secondary:hover {
+            background: #252530;
+            color: #fff;
+            box-shadow: none;
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #08080c;
+            position: relative;
+        }
+
+        canvas {
+            background: #08080c;
+        }
+
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(17, 17, 24, 0.9);
+            padding: 16px 20px;
+            border-radius: 8px;
+            border: 1px solid #2a2a35;
+            font-size: 0.8rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 4px;
+        }
+
+        .info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .info-label {
+            color: #666;
+        }
+
+        .info-value {
+            color: #4ade80;
+        }
+
+        .color-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .color-input {
+            width: 50px;
+            height: 36px;
+            padding: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .explanation {
+            background: #1a1a24;
+            border: 1px solid #2a2a35;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .explanation h3 {
+            font-size: 0.85rem;
+            color: #4ade80;
+            margin-bottom: 8px;
+        }
+
+        .explanation p {
+            font-size: 0.75rem;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        .symbols {
+            font-size: 0.7rem;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .symbols code {
+            background: #0a0a0f;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>L-Systems</h1>
+            <p class="subtitle">Fractal growth through string rewriting</p>
+
+            <div class="section">
+                <div class="section-title">Presets</div>
+                <div class="presets">
+                    <button class="preset-btn" data-preset="tree">🌳 Tree</button>
+                    <button class="preset-btn" data-preset="fern">🌿 Fern</button>
+                    <button class="preset-btn" data-preset="bush">🌲 Bush</button>
+                    <button class="preset-btn" data-preset="weed">🌾 Weed</button>
+                    <button class="preset-btn" data-preset="koch">❄️ Koch</button>
+                    <button class="preset-btn" data-preset="sierpinski">🔺 Sierpinski</button>
+                    <button class="preset-btn" data-preset="dragon">🐉 Dragon</button>
+                    <button class="preset-btn" data-preset="hilbert">📐 Hilbert</button>
+                    <button class="preset-btn" data-preset="gosper">🐝 Gosper</button>
+                    <button class="preset-btn" data-preset="penrose">✨ Penrose</button>
+                    <button class="preset-btn" data-preset="levy">📏 Lévy C</button>
+                    <button class="preset-btn" data-preset="crystal">💎 Crystal</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">System Definition</div>
+                <div>
+                    <label>Axiom (starting string)</label>
+                    <input type="text" id="axiom" value="X">
+                </div>
+                <div>
+                    <label>Production Rules (one per line: A=BCD)</label>
+                    <textarea id="rules">X=F+[[X]-X]-F[-FX]+X
+F=FF</textarea>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Parameters</div>
+                <div class="row">
+                    <div>
+                        <label>Iterations</label>
+                        <input type="number" id="iterations" value="5" min="1" max="12">
+                    </div>
+                    <div>
+                        <label>Angle (°)</label>
+                        <input type="number" id="angle" value="25" min="1" max="180">
+                    </div>
+                </div>
+                <div class="row">
+                    <div>
+                        <label>Step Length</label>
+                        <input type="number" id="stepLength" value="4" min="1" max="50">
+                    </div>
+                    <div>
+                        <label>Line Width</label>
+                        <input type="number" id="lineWidth" value="1" min="0.5" max="10" step="0.5">
+                    </div>
+                </div>
+                <div class="color-row">
+                    <div style="flex:1">
+                        <label>Stroke Color</label>
+                        <input type="color" id="strokeColor" value="#4ade80" class="color-input">
+                    </div>
+                    <div style="flex:1">
+                        <label>Background</label>
+                        <input type="color" id="bgColor" value="#08080c" class="color-input">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <button class="btn" id="generate">Generate</button>
+                <div style="height: 8px"></div>
+                <div class="row">
+                    <button class="btn btn-secondary" id="download">Download PNG</button>
+                    <button class="btn btn-secondary" id="randomize">Randomize</button>
+                </div>
+            </div>
+
+            <div class="explanation">
+                <h3>How L-Systems Work</h3>
+                <p>Start with an axiom. Apply rules repeatedly. Each iteration replaces characters according to the rules. The result is interpreted as drawing commands.</p>
+                <div class="symbols">
+                    <code>F</code> forward &nbsp;
+                    <code>+</code> turn left &nbsp;
+                    <code>-</code> turn right &nbsp;
+                    <code>[</code> save &nbsp;
+                    <code>]</code> restore
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="canvas"></canvas>
+            <div class="info-panel">
+                <div class="info-row">
+                    <span class="info-label">String Length</span>
+                    <span class="info-value" id="stringLength">0</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Draw Commands</span>
+                    <span class="info-value" id="drawCommands">0</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Render Time</span>
+                    <span class="info-value" id="renderTime">0ms</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Presets
+        const presets = {
+            tree: {
+                axiom: 'X',
+                rules: 'X=F+[[X]-X]-F[-FX]+X\nF=FF',
+                angle: 25,
+                iterations: 6,
+                stepLength: 3,
+                lineWidth: 1,
+                strokeColor: '#4ade80'
+            },
+            fern: {
+                axiom: 'X',
+                rules: 'X=F+[[X]-X]-F[-FX]+X\nF=FF',
+                angle: 22.5,
+                iterations: 6,
+                stepLength: 4,
+                lineWidth: 0.5,
+                strokeColor: '#22c55e'
+            },
+            bush: {
+                axiom: 'F',
+                rules: 'F=FF+[+F-F-F]-[-F+F+F]',
+                angle: 22.5,
+                iterations: 4,
+                stepLength: 8,
+                lineWidth: 1,
+                strokeColor: '#86efac'
+            },
+            weed: {
+                axiom: 'F',
+                rules: 'F=F[+F]F[-F]F',
+                angle: 25.7,
+                iterations: 5,
+                stepLength: 5,
+                lineWidth: 1,
+                strokeColor: '#a3e635'
+            },
+            koch: {
+                axiom: 'F',
+                rules: 'F=F+F-F-F+F',
+                angle: 90,
+                iterations: 5,
+                stepLength: 3,
+                lineWidth: 1,
+                strokeColor: '#67e8f9'
+            },
+            sierpinski: {
+                axiom: 'F-G-G',
+                rules: 'F=F-G+F+G-F\nG=GG',
+                angle: 120,
+                iterations: 7,
+                stepLength: 4,
+                lineWidth: 1,
+                strokeColor: '#f472b6'
+            },
+            dragon: {
+                axiom: 'FX',
+                rules: 'X=X+YF+\nY=-FX-Y',
+                angle: 90,
+                iterations: 12,
+                stepLength: 5,
+                lineWidth: 1,
+                strokeColor: '#fb923c'
+            },
+            hilbert: {
+                axiom: 'A',
+                rules: 'A=-BF+AFA+FB-\nB=+AF-BFB-FA+',
+                angle: 90,
+                iterations: 6,
+                stepLength: 6,
+                lineWidth: 1,
+                strokeColor: '#a78bfa'
+            },
+            gosper: {
+                axiom: 'A',
+                rules: 'A=A-B--B+A++AA+B-\nB=+A-BB--B-A++A+B',
+                angle: 60,
+                iterations: 4,
+                stepLength: 8,
+                lineWidth: 1,
+                strokeColor: '#fbbf24'
+            },
+            penrose: {
+                axiom: '[7]++[7]++[7]++[7]++[7]',
+                rules: '6=81telefonunk+9telefonunkelefonunk--8-telefonunk91elefonunk--9-telefonunk61\n7=+81telefonunk-9-telefonunk7telefonunk--7telefonunk9+\n8=telefonunk-9elefonunk61telefonunk++7telefonunk+9-telefonunk\n9=+81telefonunk--7telefonunk-9telefonunk++9telefonunk7+',
+                angle: 36,
+                iterations: 5,
+                stepLength: 15,
+                lineWidth: 1,
+                strokeColor: '#fcd34d'
+            },
+            levy: {
+                axiom: 'F',
+                rules: 'F=+F--F+',
+                angle: 45,
+                iterations: 12,
+                stepLength: 4,
+                lineWidth: 1,
+                strokeColor: '#2dd4bf'
+            },
+            crystal: {
+                axiom: 'F+F+F+F',
+                rules: 'F=FF+F++F+F',
+                angle: 90,
+                iterations: 4,
+                stepLength: 6,
+                lineWidth: 1,
+                strokeColor: '#c4b5fd'
+            }
+        };
+
+        // Fix penrose (simplified version)
+        presets.penrose = {
+            axiom: '[X]++[X]++[X]++[X]++[X]',
+            rules: 'W=YF++ZF----XF[-YF----WF]++\nX=+YF--ZF[---WF--XF]+\nY=-WF++XF[+++YF++ZF]-\nZ=--YF++++WF[+ZF++++XF]--XF\nF=',
+            angle: 36,
+            iterations: 5,
+            stepLength: 12,
+            lineWidth: 1,
+            strokeColor: '#fcd34d'
+        };
+
+        function resize() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        function parseRules(rulesText) {
+            const rules = {};
+            rulesText.split('\n').forEach(line => {
+                const [from, to] = line.split('=');
+                if (from && to !== undefined) {
+                    rules[from.trim()] = to.trim();
+                }
+            });
+            return rules;
+        }
+
+        function generateString(axiom, rules, iterations) {
+            let current = axiom;
+            for (let i = 0; i < iterations; i++) {
+                let next = '';
+                for (const char of current) {
+                    next += rules[char] !== undefined ? rules[char] : char;
+                }
+                current = next;
+                // Safety limit
+                if (current.length > 5000000) break;
+            }
+            return current;
+        }
+
+        function draw(str, angle, stepLength, lineWidth, strokeColor, bgColor) {
+            const startTime = performance.now();
+
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // First pass: calculate bounds
+            let x = 0, y = 0;
+            let dir = -90; // Start pointing up
+            let minX = 0, maxX = 0, minY = 0, maxY = 0;
+            const stack = [];
+
+            for (const char of str) {
+                switch (char) {
+                    case 'F':
+                    case 'G':
+                    case 'A':
+                    case 'B':
+                        const rad = dir * Math.PI / 180;
+                        x += stepLength * Math.cos(rad);
+                        y += stepLength * Math.sin(rad);
+                        minX = Math.min(minX, x);
+                        maxX = Math.max(maxX, x);
+                        minY = Math.min(minY, y);
+                        maxY = Math.max(maxY, y);
+                        break;
+                    case '+':
+                        dir -= angle;
+                        break;
+                    case '-':
+                        dir += angle;
+                        break;
+                    case '[':
+                        stack.push({ x, y, dir });
+                        break;
+                    case ']':
+                        if (stack.length) {
+                            const state = stack.pop();
+                            x = state.x;
+                            y = state.y;
+                            dir = state.dir;
+                        }
+                        break;
+                }
+            }
+
+            // Calculate scale and offset
+            const padding = 60;
+            const boundsWidth = maxX - minX;
+            const boundsHeight = maxY - minY;
+            const scale = Math.min(
+                (canvas.width - padding * 2) / (boundsWidth || 1),
+                (canvas.height - padding * 2) / (boundsHeight || 1),
+                2
+            );
+            const offsetX = canvas.width / 2 - (minX + boundsWidth / 2) * scale;
+            const offsetY = canvas.height / 2 - (minY + boundsHeight / 2) * scale;
+
+            // Second pass: draw
+            x = 0; y = 0;
+            dir = -90;
+            stack.length = 0;
+            let drawCount = 0;
+
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+
+            for (const char of str) {
+                switch (char) {
+                    case 'F':
+                    case 'G':
+                    case 'A':
+                    case 'B':
+                        const rad = dir * Math.PI / 180;
+                        const newX = x + stepLength * Math.cos(rad);
+                        const newY = y + stepLength * Math.sin(rad);
+                        ctx.moveTo(x * scale + offsetX, y * scale + offsetY);
+                        ctx.lineTo(newX * scale + offsetX, newY * scale + offsetY);
+                        x = newX;
+                        y = newY;
+                        drawCount++;
+                        break;
+                    case '+':
+                        dir -= angle;
+                        break;
+                    case '-':
+                        dir += angle;
+                        break;
+                    case '[':
+                        stack.push({ x, y, dir });
+                        break;
+                    case ']':
+                        if (stack.length) {
+                            const state = stack.pop();
+                            x = state.x;
+                            y = state.y;
+                            dir = state.dir;
+                        }
+                        break;
+                }
+            }
+
+            ctx.stroke();
+
+            const elapsed = performance.now() - startTime;
+            document.getElementById('stringLength').textContent = str.length.toLocaleString();
+            document.getElementById('drawCommands').textContent = drawCount.toLocaleString();
+            document.getElementById('renderTime').textContent = `${elapsed.toFixed(1)}ms`;
+        }
+
+        function generate() {
+            const axiom = document.getElementById('axiom').value;
+            const rulesText = document.getElementById('rules').value;
+            const iterations = parseInt(document.getElementById('iterations').value);
+            const angle = parseFloat(document.getElementById('angle').value);
+            const stepLength = parseFloat(document.getElementById('stepLength').value);
+            const lineWidth = parseFloat(document.getElementById('lineWidth').value);
+            const strokeColor = document.getElementById('strokeColor').value;
+            const bgColor = document.getElementById('bgColor').value;
+
+            const rules = parseRules(rulesText);
+            const str = generateString(axiom, rules, iterations);
+            draw(str, angle, stepLength, lineWidth, strokeColor, bgColor);
+        }
+
+        function loadPreset(name) {
+            const p = presets[name];
+            if (!p) return;
+
+            document.getElementById('axiom').value = p.axiom;
+            document.getElementById('rules').value = p.rules;
+            document.getElementById('iterations').value = p.iterations;
+            document.getElementById('angle').value = p.angle;
+            document.getElementById('stepLength').value = p.stepLength;
+            document.getElementById('lineWidth').value = p.lineWidth;
+            document.getElementById('strokeColor').value = p.strokeColor;
+
+            // Update active button
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.preset === name);
+            });
+
+            generate();
+        }
+
+        function randomize() {
+            const presetNames = Object.keys(presets);
+            const randomPreset = presetNames[Math.floor(Math.random() * presetNames.length)];
+            loadPreset(randomPreset);
+
+            // Add some randomization
+            const angle = parseFloat(document.getElementById('angle').value);
+            document.getElementById('angle').value = angle + (Math.random() - 0.5) * 10;
+            
+            const colors = ['#4ade80', '#22d3ee', '#f472b6', '#fb923c', '#a78bfa', '#fbbf24', '#2dd4bf'];
+            document.getElementById('strokeColor').value = colors[Math.floor(Math.random() * colors.length)];
+
+            generate();
+        }
+
+        function download() {
+            const link = document.createElement('a');
+            link.download = `lsystem-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // Event listeners
+        document.getElementById('generate').addEventListener('click', generate);
+        document.getElementById('download').addEventListener('click', download);
+        document.getElementById('randomize').addEventListener('click', randomize);
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+        });
+
+        // Also regenerate on Enter in inputs
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', e => {
+                if (e.key === 'Enter') generate();
+            });
+        });
+
+        // Initialize
+        window.addEventListener('resize', () => {
+            resize();
+            generate();
+        });
+
+        resize();
+        loadPreset('tree');
+    </script>
+</body>
+</html>
